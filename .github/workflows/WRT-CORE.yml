@@ -284,6 +284,13 @@ jobs:
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
 
+            # 完整软件包清单必须随固件发布，缺失时停止发布。
+            if ! find ./upload/ -maxdepth 1 -type f -name '*.manifest' -print -quit | grep -q .; then
+              echo "::error::Firmware package manifest is missing; refusing to publish."
+              exit 1
+            fi
+            find ./upload/ -maxdepth 1 -type f -name '*.manifest' -print
+
             make clean -j$(nproc)
           fi
 
