@@ -90,6 +90,15 @@ UPDATE_PACKAGE "mt5700m" "LianXia233/luci-app-mt5700m" "main"
 UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 
+# 仅为 x86 主路由引入 ImageBuilder 中的额外插件
+if [[ "${WRT_CONFIG^^}" == "X86" ]]; then
+	UPDATE_PACKAGE "luci-app-ssr-plus" "fw876/helloworld" "master" "pkg"
+	UPDATE_PACKAGE "shadowsocksr-libev" "fw876/helloworld" "master" "pkg"
+	UPDATE_PACKAGE "lucky" "sirpdboy/luci-app-lucky" "main"
+	UPDATE_PACKAGE "taskplan" "sirpdboy/luci-app-taskplan" "main"
+	UPDATE_PACKAGE "tailscale-community" "Tokisaki-Galaxy/luci-app-tailscale-community" "master"
+fi
+
 #更新软件包版本
 UPDATE_VERSION() {
 	local PKG_NAME=$1
