@@ -72,6 +72,10 @@ CONFIG_PACKAGE_luci-app-diskman=n
 CONFIG_PACKAGE_luci-i18n-diskman-zh-cn=n
 CONFIG_PACKAGE_luci-app-wol=n
 CONFIG_PACKAGE_luci-i18n-wol-zh-cn=n
+CONFIG_PACKAGE_luci-app-natmapt=n
+CONFIG_PACKAGE_luci-i18n-natmapt-zh-cn=n
+CONFIG_PACKAGE_natmapt=n
+CONFIG_PACKAGE_stuntman-client=n
 
 # 中文语言包
 CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
