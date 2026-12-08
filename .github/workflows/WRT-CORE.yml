@@ -275,14 +275,28 @@ jobs:
 
             find ./bin/targets/ -iregex ".*\(buildinfo\|json\|sha256sums\|packages\)$" -exec rm -rf {} +
 
-            for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
-              EXT=$(basename $FILE | cut -d '.' -f 2-)
-              NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
-              NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
-              mv -f $FILE ./upload/$NEW_FILE
-            done
-
-            find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
+            if [[ "$WRT_CONFIG" == "X86" ]]; then
+              EFI_IMAGES=()
+              while IFS= read -r FILE; do
+                EFI_IMAGES+=("$FILE")
+              done < <(find ./bin/targets/x86/64/ -maxdepth 1 -type f -name '*generic-squashfs-combined-efi.img.gz')
+              if [[ ${#EFI_IMAGES[@]} -ne 1 ]]; then
+                echo "::error::Expected exactly one x86 generic SquashFS EFI image; found ${#EFI_IMAGES[@]}."
+                exit 1
+              fi
+              EFI_BASENAME=$(basename "${EFI_IMAGES[0]}")
+              EFI_NAME="${EFI_BASENAME%.img.gz}-${WRT_INFO}-${WRT_BRANCH}-${WRT_WIFI}-${WRT_DATE}.img.gz"
+              mv -- "${EFI_IMAGES[0]}" "./upload/$EFI_NAME"
+              find ./bin/targets/x86/64/ -maxdepth 1 -type f -name '*.manifest' -exec mv -- {} ./upload/ \;
+            else
+              for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
+                EXT=$(basename $FILE | cut -d '.' -f 2-)
+                NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
+                NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
+                mv -f $FILE ./upload/$NEW_FILE
+              done
+              find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
+            fi
 
             # 完整软件包清单必须随固件发布，缺失时停止发布。
             if ! find ./upload/ -maxdepth 1 -type f -name '*.manifest' -print -quit | grep -q .; then
