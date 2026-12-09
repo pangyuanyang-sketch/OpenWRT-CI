@@ -202,9 +202,8 @@ jobs:
 
           make defconfig -j$(nproc)
           if [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
-            devices=$(grep -E '^CONFIG_TARGET_DEVICE_.*_DEVICE_.*=y$' .config || true)
-            if [[ "$devices" != "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_cmiot_ax18=y" ]] ||
-               grep -qx 'CONFIG_TARGET_ALL_PROFILES=y' .config; then
+            if ! grep -qx 'CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_cmiot_ax18=y' .config ||
+               grep -Eq '^CONFIG_TARGET_(MULTI_PROFILE|ALL_PROFILES)=y$' .config; then
               echo "::error::Expected only CMIOT AX18 after make defconfig"
               exit 1
             fi
@@ -309,7 +308,12 @@ jobs:
                 fi
                 mv -- "${images[0]}" ./upload/
               done
-              mv -- "$target_dir"/*-qualcommax-ipq60xx.manifest ./upload/
+              manifests=("$target_dir"/*-qualcommax-ipq60xx{,-cmiot_ax18}.manifest)
+              if [[ ${#manifests[@]} -ne 1 || ! -s "${manifests[0]}" ]]; then
+                echo "::error::Expected one AX18 package manifest"
+                exit 1
+              fi
+              mv -- "${manifests[0]}" ./upload/
             else
               for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
                 EXT=$(basename $FILE | cut -d '.' -f 2-)
