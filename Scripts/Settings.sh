@@ -2,6 +2,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 VIKINGYFY
 
+if [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
+	WRT_THEME=argon
+	# GENERAL.txt 在机型配置之后合并，在此关闭通用配置中的 HomeProxy。
+	sed -i 's/^CONFIG_PACKAGE_luci-app-homeproxy=y$/CONFIG_PACKAGE_luci-app-homeproxy=n/' .config
+	# 独立 rootfs 会从设备定义再次引入无线板级数据和固件。
+	sed -i -E '/^[[:space:]]*DEVICE_PACKAGES[[:space:]]/s/[[:space:]]+(ipq-wifi-|ath11k-firmware-|kmod-ath11k)[^[:space:]]*//g' \
+		./target/linux/qualcommax/image/ipq60xx.mk
+fi
+
 #移除luci-app-attendedsysupgrade
 find ./feeds/luci/collections/ -type f -name "Makefile" -exec sed -i "/attendedsysupgrade/d" {} +
 #修改默认主题
