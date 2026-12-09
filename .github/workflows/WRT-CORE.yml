@@ -62,6 +62,7 @@ env:
 
 jobs:
   core:
+    if: ${{ github.event_name != 'workflow_run' || inputs.WRT_CONFIG == 'IPQ60XX-WIFI-NO' }}
     name: ${{inputs.WRT_SOURCE}}
     runs-on: ubuntu-latest
     outputs:
@@ -199,7 +200,16 @@ jobs:
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
-          make defconfig -j$(nproc) && make clean -j$(nproc)
+          make defconfig -j$(nproc)
+          if [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
+            devices=$(grep -E '^CONFIG_TARGET_DEVICE_.*_DEVICE_.*=y$' .config || true)
+            if [[ "$devices" != "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_cmiot_ax18=y" ]] ||
+               grep -qx 'CONFIG_TARGET_ALL_PROFILES=y' .config; then
+              echo "::error::Expected only CMIOT AX18 after make defconfig"
+              exit 1
+            fi
+          fi
+          make clean -j$(nproc)
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
@@ -288,6 +298,18 @@ jobs:
               EFI_NAME="${EFI_BASENAME%.img.gz}-${WRT_INFO}-${WRT_BRANCH}-${WRT_WIFI}-${WRT_DATE}.img.gz"
               mv -- "${EFI_IMAGES[0]}" "./upload/$EFI_NAME"
               find ./bin/targets/x86/64/ -maxdepth 1 -type f -name '*.manifest' -exec mv -- {} ./upload/ \;
+            elif [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
+              target_dir=./bin/targets/qualcommax/ipq60xx
+              shopt -s nullglob
+              for suffix in cmiot_ax18-squashfs-factory.ubi cmiot_ax18-squashfs-sysupgrade.bin; do
+                images=("$target_dir"/*-qualcommax-ipq60xx-"$suffix")
+                if [[ ${#images[@]} -ne 1 || ! -s "${images[0]}" ]]; then
+                  echo "::error::Expected one AX18 image for $suffix"
+                  exit 1
+                fi
+                mv -- "${images[0]}" ./upload/
+              done
+              mv -- "$target_dir"/*-qualcommax-ipq60xx.manifest ./upload/
             else
               for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
                 EXT=$(basename $FILE | cut -d '.' -f 2-)
@@ -308,17 +330,22 @@ jobs:
             make clean -j$(nproc)
           fi
 
+      - name: Upload AX18 test configuration
+        if: ${{ inputs.WRT_TEST && inputs.WRT_CONFIG == 'IPQ60XX-WIFI-NO' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cmiot_ax18-config
+          path: ./wrt/upload/Config-*.txt
+          if-no-files-found: error
+
       - name: Release Firmware
+        if: ${{ !inputs.WRT_TEST || inputs.WRT_CONFIG != 'IPQ60XX-WIFI-NO' }}
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
-            这是个平台固件包，内含多个设备！
-            请注意选择你需要的设备固件！
-            不要问，刷就完事了！
-
-            全系带开源硬件加速，别问了！
+            ${{ inputs.WRT_CONFIG == 'IPQ60XX-WIFI-NO' && '和目 CMIOT AX18（IPQ6000，无 Wi-Fi）' || '请按设备型号选择对应固件。' }}
 
             源码：${{env.WRT_REPO}}
             分支：${{env.WRT_BRANCH}}
@@ -330,8 +357,7 @@ jobs:
             登录地址：${{env.WRT_IP}}
             登录密码：${{env.WRT_PW}}
 
-            WIFI名称：${{env.WRT_SSID}}
-            WIFI密码：${{env.WRT_WORD}}
+            ${{ inputs.WRT_CONFIG == 'IPQ60XX-WIFI-NO' && 'Wi-Fi 已关闭' || format('WIFI 名称 {0}，密码 {1}', env.WRT_SSID, env.WRT_WORD) }}
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
