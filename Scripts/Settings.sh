@@ -4,10 +4,10 @@
 
 if [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
 	WRT_THEME=argon
-	# GENERAL.txt 后合并，在这里关闭有线版不需要的通用插件和 NAT 探测工具。
+	# GENERAL.txt 后合并，在这里关闭有线版不需要的通用插件、NAT 探测工具和 WireGuard 内核模块。
 	sed -i -E \
 		-e 's/^(CONFIG_PACKAGE_luci-app-(homeproxy|gecoosac|diskmanager|samba4|natmapt|wolultra))=y$/\1=n/' \
-		-e 's/^CONFIG_PACKAGE_stuntman-client=y$/CONFIG_PACKAGE_stuntman-client=n/' .config
+		-e 's/^(CONFIG_PACKAGE_(stuntman-client|kmod-wireguard))=[ym]$/\1=n/' .config
 	# 独立 rootfs 会从设备定义再次引入无线板级数据和固件。
 	sed -i -E '/^[[:space:]]*DEVICE_PACKAGES[[:space:]]/s/[[:space:]]+(ipq-wifi-|ath11k-firmware-|kmod-ath11k)[^[:space:]]*//g' \
 		./target/linux/qualcommax/image/ipq60xx.mk
