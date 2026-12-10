@@ -26,31 +26,9 @@ FIX() {
 GNUTLS_FILE="$FEEDS_PATH/packages/libs/gnutls/Makefile"
 FIX "gnutls" "$GNUTLS_FILE" sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' "$GNUTLS_FILE"
 
-#修改argon主题字体和颜色（保持默认关闭在线壁纸，不启用bing）
-ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/luci-app-argon-config/root/etc/config/argon"
-FIX "theme-argon" "$ARGON_FILE" sed -i "s/primary '.*'/primary '#31a1a1'/g; s/'0.2'/'0.5'/g; s/online_wallpaper '.*'/online_wallpaper 'none'/g; s/'600'/'normal'/g" "$ARGON_FILE"
-
-#替换argon默认背景图为原版jerrykuku背景图（bg1.webp）
-fix_argon_bg() {
-	local BG_FILE=$1
-	local BG_URL="https://raw.githubusercontent.com/jerrykuku/luci-theme-argon/e2476f6f5e93bcb087fda525e427202112e6c2c4/htdocs/luci-static/argon/img/bg1.webp"
-	local BG_SHA256="3b48d6276ccf82c28a13c2fb540edcb465b0ca5b1f10a884f055d4d1808d4113"
-	local TMP_FILE="${BG_FILE}.tmp"
-
-	if echo "${BG_SHA256}  ${BG_FILE}" | sha256sum -c --status - 2>/dev/null; then
-		echo "argon default background already matches jerrykuku bg1.webp; skipping."
-		return 0
-	fi
-	if curl -fsSL --retry 3 --retry-delay 2 "$BG_URL" -o "$TMP_FILE" &&
-		echo "${BG_SHA256}  ${TMP_FILE}" | sha256sum -c --status -; then
-		mv -f "$TMP_FILE" "$BG_FILE"
-		return 0
-	fi
-	rm -f "$TMP_FILE"
-	return 1
-}
-ARGON_BG="$PACKAGE_PATH/luci-theme-argon/luci-theme-argon/htdocs/luci-static/argon/img/bg.webp"
-FIX "theme-argon-bg" "$ARGON_BG" fix_argon_bg "$ARGON_BG"
+#保持原版argon默认关闭在线壁纸，不启用bing
+ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/root/etc/config/argon"
+FIX "theme-argon" "$ARGON_FILE" sed -i "s/online_wallpaper '.*'/online_wallpaper 'none'/g" "$ARGON_FILE"
 
 #修改aurora菜单式样
 AURORA_PATH="$PACKAGE_PATH/luci-app-aurora-config/root/usr/share/aurora"
