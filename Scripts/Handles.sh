@@ -93,3 +93,24 @@ EOF
 }
 TTYD_DIR="$FEEDS_PATH/packages/utils/ttyd"
 FIX "ttyd" "$TTYD_DIR/Makefile" fix_ttyd "$TTYD_DIR"
+
+#修复miniupnpd 2.3.12在musl下调用arc4random_uniform导致编译失败的问题
+fix_miniupnpd() {
+	local MK_FILE=$1
+
+	if grep -q 'arc4random_uniform' "$MK_FILE"; then
+		echo "miniupnpd musl arc4random_uniform fix already present; skipping."
+		return 0
+	fi
+	grep -q 'Build/Prepare/Default' "$MK_FILE" || return 1
+
+	awk '
+		{ print }
+		/\$\(call Build\/Prepare\/Default\)/ && !done {
+			print "\t[ ! -f $(PKG_BUILD_DIR)/miniupnpd/natpmp.c ] || $(SED) '\''s/arc4random_uniform(16384)/(unsigned short)((unsigned long)random() % 16384)/g'\'' $(PKG_BUILD_DIR)/miniupnpd/natpmp.c"
+			done = 1
+		}
+	' "$MK_FILE" > "${MK_FILE}.tmp" && mv -f "${MK_FILE}.tmp" "$MK_FILE"
+}
+MINIUPNPD_FILE="$PACKAGE_PATH/packages/miniupnpd/Makefile"
+FIX "miniupnpd" "$MINIUPNPD_FILE" fix_miniupnpd "$MINIUPNPD_FILE"
