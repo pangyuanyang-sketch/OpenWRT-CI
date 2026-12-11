@@ -14,6 +14,21 @@ if [[ "$WRT_CONFIG" == "IPQ60XX-WIFI-NO" ]]; then
 		./target/linux/qualcommax/image/ipq60xx.mk
 fi
 
+# x86 主路由首次初始化时使用现有的四口 LAN/WAN 分配。
+if [[ "$WRT_CONFIG" == "X86" ]]; then
+	cat > ./target/linux/x86/base-files/etc/board.d/03_cnction_network <<'BOARD_EOF'
+#!/bin/sh
+. /lib/functions/system.sh
+. /lib/functions/uci-defaults.sh
+
+[ "$(board_name)" = 'cnction-j4125-4l-i225' ] || exit 0
+board_config_update
+ucidef_set_interfaces_lan_wan 'eth0 eth2 eth3' 'eth1'
+board_config_flush
+BOARD_EOF
+	chmod 755 ./target/linux/x86/base-files/etc/board.d/03_cnction_network
+fi
+
 #移除luci-app-attendedsysupgrade
 find ./feeds/luci/collections/ -type f -name "Makefile" -exec sed -i "/attendedsysupgrade/d" {} +
 #修改默认主题
