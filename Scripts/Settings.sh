@@ -23,7 +23,8 @@ if [[ "$WRT_CONFIG" == "X86" ]]; then
 
 [ "$(board_name)" = 'cnction-j4125-4l-i225' ] || exit 0
 board_config_update
-ucidef_set_interfaces_lan_wan 'eth0 eth2 eth3' 'eth1'
+ucidef_set_interface_lan 'eth0 eth2 eth3'
+ucidef_set_interface_wan 'eth1' 'pppoe'
 board_config_flush
 BOARD_EOF
 	chmod 755 ./target/linux/x86/base-files/etc/board.d/03_cnction_network
