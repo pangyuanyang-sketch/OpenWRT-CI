@@ -205,6 +205,21 @@ jobs:
             fi
           fi
 
+          # Complete new kernel Kconfig symbols before non-interactive compilation.
+          if [[ "${WRT_CONFIG^^}" == "X86" ]]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("include/kernel-defaults.mk")
+          content = path.read_text()
+          marker = "\t$(_SINGLE) [ -d $(LINUX_DIR)/user_headers ] ||"
+          if content.count(marker) != 1:
+              raise SystemExit("Cannot locate the kernel configuration insertion point")
+          content = content.replace(marker, "\t+$(KERNEL_MAKE) olddefconfig\n" + marker, 1)
+          path.write_text(content)
+          PY
+          fi
+
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
