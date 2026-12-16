@@ -197,6 +197,14 @@ jobs:
             fi
           fi
 
+          # x86 kernel syncconfig must not prompt for an unspecified ACPI battery option.
+          if [[ "${WRT_CONFIG^^}" == "X86" ]]; then
+            kernel_config=target/linux/x86/config-6.18
+            if [[ -f "$kernel_config" ]] && ! grep -qE '^(# )?CONFIG_ACPI_SBS(=| is not set)' "$kernel_config"; then
+              printf '\n# CONFIG_ACPI_SBS is not set\n' >> "$kernel_config"
+            fi
+          fi
+
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
