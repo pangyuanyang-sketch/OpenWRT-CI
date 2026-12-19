@@ -30,6 +30,24 @@ FIX "gnutls" "$GNUTLS_FILE" sed -i '/package.mk/a CONFIGURE_ARGS += --without-tp
 ARGON_FILE="$PACKAGE_PATH/luci-theme-argon/root/etc/config/argon"
 FIX "theme-argon" "$ARGON_FILE" sed -i "s/online_wallpaper '.*'/online_wallpaper 'none'/g" "$ARGON_FILE"
 
+#修复argon左侧一级菜单悬停背景色过渡闪烁（移除0.15s延迟过渡，与右侧箭头即时同步）
+ARGON_ADMIN_CSS="$PACKAGE_PATH/luci-theme-argon/htdocs/luci-static/argon/css/admin.css"
+fix_argon_sidebar_hover() {
+	local css="$1"
+	grep -q 'argon-sidebar-hover-fix' "$css" && return 0
+	cat >> "$css" << 'EOF'
+
+/* argon-sidebar-hover-fix: disable sidebar top-level hover transition flicker */
+@media (hover: hover) {
+  .main-left .nav > li > :is(a, button):first-child,
+  .main-left .nav > li > :is(a, button):first-child .menu-icon {
+    transition: none !important;
+  }
+}
+EOF
+}
+FIX "theme-argon-hover" "$ARGON_ADMIN_CSS" fix_argon_sidebar_hover "$ARGON_ADMIN_CSS"
+
 #修改aurora菜单式样
 AURORA_PATH="$PACKAGE_PATH/luci-app-aurora-config/root/usr/share/aurora"
 FIX "theme-aurora" "$AURORA_PATH" find "$AURORA_PATH" -type f -name '*.template' -exec sed -i \
