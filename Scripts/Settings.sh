@@ -38,6 +38,8 @@ find ./feeds/luci/collections/ -type f -name "Makefile" -exec sed -i "s/luci-the
 find ./feeds/luci/modules/luci-mod-system/ -type f -name "flash.js" -exec sed -i "s/192\.168\.[0-9]*\.[0-9]*/$WRT_IP/g" {} +
 #添加编译日期标识
 find ./feeds/luci/modules/luci-mod-status/ -type f -name "10_system.js" -exec sed -i "s/(\(luciversion || ''\))/(\1) + (' \/ $WRT_MARK-$WRT_DATE')/g" {} +
+#将编译日期拼入LuCI静态资源?v=参数，升级固件后自动失效浏览器旧JS缓存
+find ./feeds/luci/modules/luci-base/ -type f -name "dispatcher.uc" -exec sed -i "s/let res = { luciname, luciversion };/let res = { luciname, luciversion: luciversion + '-$WRT_DATE' };/g" {} +
 
 #修改默认WIFI账号密码
 WIFI_UC="./package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
